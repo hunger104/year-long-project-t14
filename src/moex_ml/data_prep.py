@@ -348,9 +348,11 @@ def prepare_clean_prices(
     frames: list[pd.DataFrame] = []
     for urow in universe.sort_values("secid").itertuples():
         secid = str(urow.secid)
+        old_ticker = new_to_old.get(secid)
+        match_secids = [secid, old_ticker] if old_ticker else [secid]
         cur_px = px[px["secid"] == secid]
         ticker_sp = sp[
-            (sp["secid"] == secid) & sp["tradedate"].between(cal_start, cal_end)
+            sp["secid"].isin(match_secids) & sp["tradedate"].between(cal_start, cal_end)
         ]
         frames.append(
             _prepare_single_ticker(
@@ -359,7 +361,7 @@ def prepare_clean_prices(
                 is_pref=int(urow.is_pref),
                 cur_prices=cur_px,
                 old_prices=old_px,
-                old_ticker=new_to_old.get(secid),
+                old_ticker=old_ticker,
                 ticker_splits=ticker_sp,
                 cal=cal,
             )
@@ -504,6 +506,15 @@ def build_model_dataset(
 
     # Window quality metadata so training can filter out halted or reopening windows.
     d["halt_days_in_past_21d"] = _roll(d["is_halted"].astype(float), 21, "sum")
+    reopen_cnt_past = (
+        d["is_reopen"]
+        .astype(float)
+        .groupby(by, sort=False)
+        .rolling(21, min_periods=1)
+        .sum()
+        .droplevel(0)
+    )
+    d["reopen_in_past_21d"] = (reopen_cnt_past > 0).astype(int)
     d["halt_days_in_target_21d"] = (
         _roll(d["is_halted"].astype(float), horizon, "sum")
         .groupby(by, sort=False)
@@ -534,6 +545,13 @@ def build_model_dataset(
         & (d["is_halted"] == 0)
         & d["target_vol_21d"].notna()
         & features_ok
+        & (d["halt_days_in_target_21d"] == 0)
+        & (d["reopen_in_target_21d"] == 0)
+    ).astype(int)
+    d["is_clean_window"] = (
+        (d["is_trainable"] == 1)
+        & (d["halt_days_in_past_21d"] == 0)
+        & (d["reopen_in_past_21d"] == 0)
     ).astype(int)
 
     cols = [
@@ -552,10 +570,12 @@ def build_model_dataset(
         "halt_2022",
         "big_move",
         "halt_days_in_past_21d",
+        "reopen_in_past_21d",
         "halt_days_in_target_21d",
         "reopen_in_target_21d",
         "split",
         "is_trainable",
+        "is_clean_window",
         "target_vol_21d",
         "target_vol_21d_std_ann",
     ]

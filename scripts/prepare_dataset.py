@@ -76,11 +76,17 @@ def main() -> None:
     model_df.to_csv(model_out, index=False, encoding="utf-8")
 
     trainable = model_df[model_df["is_trainable"] == 1]
+    clean_win = model_df[model_df["is_clean_window"] == 1]
     print(f"\nSaved {model_out}: {model_df.shape[0]:,} rows x {model_df.shape[1]} cols")
     print(
-        f"Trainable rows (non-halted, complete features & target, "
-        f"non-gap split): {len(trainable):,} / {len(model_df):,} "
+        f"Trainable rows (clean target, complete features, non-gap split): "
+        f"{len(trainable):,} / {len(model_df):,} "
         f"({len(trainable) / len(model_df) * 100:.1f}%)"
+    )
+    print(
+        f"Clean-window rows (also zero halts/reopens in past 21d): "
+        f"{len(clean_win):,} / {len(model_df):,} "
+        f"({len(clean_win) / len(model_df) * 100:.1f}%)"
     )
     print("Trainable rows by split:")
     counts = trainable["split"].value_counts().reindex(["train", "val", "test"])

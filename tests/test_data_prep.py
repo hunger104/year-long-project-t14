@@ -231,13 +231,18 @@ def test_split_adjustment_and_model_dataset_no_leakage() -> None:
     assert abs(m_trnfp.loc[75, "ret_1d"]) < 0.05
     # Dividend mapped on ex-date under T+1 (>= 2023-09-01), i.e., dates[50] itself.
     assert m_trnfp.loc[50, "div"] == 100.0
-    # Halted days and boundary-crossing rows are excluded from is_trainable.
+    # Halted days, halt-crossing target windows, and gap rows are excluded.
+    assert m_trnfp.loc[72, "is_trainable"] == 0
     assert m_trnfp.loc[73, "is_trainable"] == 0
     assert m_trnfp.loc[74, "is_trainable"] == 0
+    assert m_trnfp.loc[75, "reopen_in_past_21d"] == 1
+    assert m_trnfp.loc[75, "is_clean_window"] == 0
     assert (model_df.loc[model_df["split"] == "gap", "is_trainable"] == 0).all()
 
     trainable = model_df[model_df["is_trainable"] == 1]
     assert not trainable.empty
+    assert (trainable["halt_days_in_target_21d"] == 0).all()
+    assert (trainable["reopen_in_target_21d"] == 0).all()
     assert np.isfinite(trainable[MODEL_FEATURES]).all().all()
     assert np.isfinite(trainable["target_vol_21d"]).all()
 
@@ -271,6 +276,11 @@ def test_real_repository_dataset_invariants() -> None:
         dividends=pd.read_csv(raw_dir / "dividends.csv"),
     )
     trainable = model_df[model_df["is_trainable"] == 1]
+    clean_win = model_df[model_df["is_clean_window"] == 1]
     assert np.isfinite(trainable[MODEL_FEATURES]).all().all()
     assert np.isfinite(trainable["target_vol_21d"]).all()
+    assert (trainable["halt_days_in_target_21d"] == 0).all()
+    assert (trainable["reopen_in_target_21d"] == 0).all()
+    assert (clean_win["halt_days_in_past_21d"] == 0).all()
+    assert (clean_win["reopen_in_past_21d"] == 0).all()
     assert set(trainable["split"].unique()) == {"train", "val", "test"}
