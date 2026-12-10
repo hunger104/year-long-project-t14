@@ -1,0 +1,25 @@
+{
+  "dataset": "andrejmaximov/moex-prepped",
+  "kagglehub_version": "1.0.3",
+  "files": [
+    {
+      "path": ".complete/datasets/andrejmaximov/moex-prepped/1/bundle.complete",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "model_dataset.csv",
+      "bytes": 31833335,
+      "sha256": "2d4c460d428707ef9cefcbdee5cc8bf66c1af80de627ee19b1038596d794f777"
+    },
+    {
+      "path": "prices_clean.csv",
+      "bytes": 11857149,
+      "sha256": "9e9479bb308b29b15dbd1dd55876146f61d145f4cb07afa8dd2bf8381b525858"
+    }
+  ],
+  "dataset_version": 1,
+  "pinned_handle": "andrejmaximov/moex-prepped/versions/1",
+  "preparation_commit": "2b1677279d4715eef86283a299724fdb1e539168",
+  "source_url": "https://www.kaggle.com/datasets/andrejmaximov/moex-prepped/versions/1"
+}

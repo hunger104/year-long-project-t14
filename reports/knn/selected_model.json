@@ -1,0 +1,43 @@
+{
+  "dataset": "andrejmaximov/moex-prepped/versions/1",
+  "dataset_sha256": "2d4c460d428707ef9cefcbdee5cc8bf66c1af80de627ee19b1038596d794f777",
+  "preparation_commit": "2b1677279d4715eef86283a299724fdb1e539168",
+  "target": "target_vol_21d",
+  "target_scale": "ln(unannualized_RMS_21d)",
+  "sample_flag": "is_clean_window",
+  "selection_metric": "qlike",
+  "selected_model": "KNN_engineered_k50_distance",
+  "settings": {
+    "feature_set": "engineered",
+    "n_neighbors": 50,
+    "weights": "distance"
+  },
+  "search_grid": {
+    "feature_sets": [
+      "volatility",
+      "extended",
+      "engineered"
+    ],
+    "neighbors": [
+      5,
+      20,
+      50
+    ],
+    "weights": [
+      "uniform",
+      "distance"
+    ]
+  },
+  "versions": {
+    "python": "3.12.13",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "sklearn": "1.9.1"
+  },
+  "n_rows": {
+    "train": 48775,
+    "val": 9404,
+    "test": 18920
+  },
+  "test_used_for_selection": false
+}

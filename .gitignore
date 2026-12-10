@@ -22,3 +22,8 @@ __pycache__/
 .ipynb_checkpoints/
 .virtual_documents/
 .jupyter/
+
+# Generated KNN artifacts (metrics and plots stay tracked)
+/reports/knn/*_predictions.csv
+/reports/knn/knn_selected.joblib
+/reports/knn/search_progress.log
