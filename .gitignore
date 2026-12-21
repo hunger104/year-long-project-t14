@@ -27,3 +27,9 @@ __pycache__/
 /reports/knn/*_predictions.csv
 /reports/knn/knn_selected.joblib
 /reports/knn/search_progress.log
+
+# Прогнозы линейных моделей (метрики и графики остаются в git)
+/reports/linear/*_predictions.csv
+
+# Служебная папка kagglehub
+/data/processed/.complete/
