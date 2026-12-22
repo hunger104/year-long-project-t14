@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRESS_USER}
+      POSTGRES_PASSWORD: ${POSTGRESS_PASS}
+      POSTGRES_DB: ${POSTGRESS_DB}
+    
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U ${POSTGRESS_USER} -d ${POSTGRESS_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+    volumes:
+      - moex_db:/var/lib/postgresql/data
+  migrate:
+    build: .
+    image: moexml
+    command: ["python", "-c", "print('init ok')"]
+    depends_on:
+      db:
+        condition: service_healthy
+    
+  seed:
+    build: .
+    image: moexml
+    command: ["python", "-c", "print('init ok')"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+  yearlongproject:
+    image: moexml
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      seed:
+        condition: service_completed_successfully  
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    ports:
+      - 8000:8000
+
+volumes:
+  moex_db:
