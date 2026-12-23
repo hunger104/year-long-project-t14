@@ -1,0 +1,29 @@
+on: [push, pull_request] 
+jobs:
+  test-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.9.1"
+      - name: Installing
+        run: uv sync --frozen
+      - name: Run ruff linter
+        run: uv run ruff check src/moex_ml tests
+      - name: Run mypy linter
+        run: uv run mypy
+      - name: Run tests
+        run: uv run pytest
+  docker-check:
+    needs: test-and-lint
+    runs-on: ubuntu-latest
+    env:
+      POSTGRESS_USER: ci_user
+      POSTGRESS_PASS: ci_pass
+      POSTGRESS_DB: ci_db
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build --wait
+      - run: curl -f --retry 5 --retry-delay 2 --retry-connrefused http://localhost:8000/health
+      - run: docker compose down

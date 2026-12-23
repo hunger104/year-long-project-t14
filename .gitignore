@@ -9,7 +9,6 @@ __pycache__/
 
 # Environment variables
 .env
-.env.*
 
 # Generated datasets
 /data/raw/*.csv
