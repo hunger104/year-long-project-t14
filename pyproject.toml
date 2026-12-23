@@ -22,7 +22,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
+    "httpx2>=2.18.1",
     "mypy>=2.4.0",
     "pre-commit>=4.6.2",
     "pytest>=9.1.1",
@@ -46,8 +46,12 @@ select = [
 "E", "F", "I", "UP", "B", "SIM"
 ]
 
+[tool.ruff]
+extend-exclude=["*.ipynb"]
+
 [tool.mypy]
 strict=true
+files=["src/moex_ml/app.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
