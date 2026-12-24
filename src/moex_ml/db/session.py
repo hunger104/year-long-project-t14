@@ -6,7 +6,6 @@ from dotenv import load_dotenv  # Загрузка переменных из ф�
 from sqlalchemy import URL, create_engine  # Создание URL и движка БД
 from sqlalchemy.orm import sessionmaker  # Фабрика сессий
 
-
 # Загружаем настройки из файла .env в переменные окружения.
 # После этого они доступны через os.environ.
 load_dotenv()

@@ -2,18 +2,19 @@
 
 # Стандартные типы Python для работы с датами
 from datetime import date, datetime
-from sqlalchemy import UniqueConstraint
+
 from sqlalchemy import (
     CheckConstraint,  # Ограничение допустимых значений
-    Date,             # Дата без времени
-    DateTime,         # Дата и время
-    Double,           # Число с плавающей точкой двойной точности
-    ForeignKey,       # Внешний ключ
-    Index,            # Индекс для ускорения поиска
-    String,           # Строка ограниченной длины
-    Text,             # Текст без заданного ограничения длины
-    func,             # Вызов SQL-функций
-    true,             # Логическое значение TRUE в SQL
+    Date,  # Дата без времени
+    DateTime,  # Дата и время
+    Double,  # Число с плавающей точкой двойной точности
+    ForeignKey,  # Внешний ключ
+    Index,  # Индекс для ускорения поиска
+    String,  # Строка ограниченной длины
+    Text,  # Текст без заданного ограничения длины
+    UniqueConstraint,
+    func,  # Вызов SQL-функций
+    true,  # Логическое значение TRUE в SQL
 )
 
 # Специальный тип PostgreSQL для хранения JSON
@@ -126,6 +127,13 @@ class Prediction(Base):
     # Версия датасета, из которого были получены признаки
     dataset_version: Mapped[str] = mapped_column(
         String(100),
+        nullable=False,
+    )
+
+    # Версия схемы признаков, использованной при прогнозировании.
+    # Необходима для воспроизводимости результатов.
+    feature_schema_version: Mapped[str] = mapped_column(
+        String(50),
         nullable=False,
     )
 
