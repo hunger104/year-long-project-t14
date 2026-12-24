@@ -1,6 +1,7 @@
 """Преобразования признаков для сохраняемого KNN-пайплайна."""
 
 import numpy as np
+import pandas as pd
 
 BASE_FEATURES = ["vol_5d", "vol_21d", "vol_63d"]
 EXTENDED_FEATURES = [
@@ -25,7 +26,7 @@ FEATURE_MODES = {
 LOG_FLOOR = 1e-8
 
 
-def build_features(frame, mode="volatility"):
+def build_features(frame: pd.DataFrame, mode: str = "volatility") -> pd.DataFrame:
     """Только доступные на дату прогноза признаки; никаких будущих флагов.
 
     Все преобразования заданы заранее и не оценивают статистики по val/test.
