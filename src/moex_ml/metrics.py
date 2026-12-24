@@ -6,9 +6,12 @@ v / v_pred = exp(2 * (y_true - y_pred)). Меньше обе метрики — 
 
 import numpy as np
 import pandas as pd
+from numpy.typing import ArrayLike, NDArray
 
 
-def _paired(y_true_log, y_pred_log):
+def _paired(
+    y_true_log: ArrayLike, y_pred_log: ArrayLike
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     if (
         isinstance(y_true_log, pd.Series)
         and isinstance(y_pred_log, pd.Series)
@@ -28,7 +31,7 @@ def _paired(y_true_log, y_pred_log):
     return actual, predicted
 
 
-def volatility_to_log(volatility):
+def volatility_to_log(volatility: ArrayLike) -> NDArray[np.float64]:
     """Для коллег, чьи модели выдают RMS, а не ln(RMS). Без годового масштаба."""
     values = np.asarray(volatility, dtype=float)
     if values.ndim != 1 or values.size == 0:
@@ -38,7 +41,7 @@ def volatility_to_log(volatility):
     return np.log(values)
 
 
-def qlike_log_vol(y_true_log, y_pred_log):
+def qlike_log_vol(y_true_log: ArrayLike, y_pred_log: ArrayLike) -> float:
     """Средняя QLIKE = mean(v/v_pred - ln(v/v_pred) - 1), v = RMS**2.
 
     expm1(z) - z — та же формула, точнее около нулевой ошибки.
@@ -58,7 +61,7 @@ def qlike_log_vol(y_true_log, y_pred_log):
     return score
 
 
-def rmse_log_vol(y_true_log, y_pred_log):
+def rmse_log_vol(y_true_log: ArrayLike, y_pred_log: ArrayLike) -> float:
     """RMSE непосредственно на логарифмах волатильности."""
     actual, predicted = _paired(y_true_log, y_pred_log)
     try:
@@ -68,7 +71,9 @@ def rmse_log_vol(y_true_log, y_pred_log):
         raise ValueError("Переполнение RMSE: проверьте шкалу прогнозов.") from exc
 
 
-def evaluate_forecasts(y_true_log, y_pred_log):
+def evaluate_forecasts(
+    y_true_log: ArrayLike, y_pred_log: ArrayLike
+) -> dict[str, float]:
     """Одна и та же оценка для KNN, линейных моделей, HAR и EWMA."""
     return {
         "qlike": qlike_log_vol(y_true_log, y_pred_log),
@@ -76,7 +81,7 @@ def evaluate_forecasts(y_true_log, y_pred_log):
     }
 
 
-def compare_predictions(predictions):
+def compare_predictions(predictions: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """Сравнить {имя_модели: DataFrame} на строго одинаковых наблюдениях.
 
     Столбцы: trade_date, secid, split, y_true_log, y_pred_log.

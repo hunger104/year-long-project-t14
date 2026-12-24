@@ -1,81 +1,58 @@
+x-app: &app
+  image: moexml
+  build: .
+  environment: &env
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+    JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+    APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME:?Set APP_ADMIN_USERNAME}
+    APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:?Set APP_ADMIN_PASSWORD}
+    APP_USER_USERNAME: ${APP_USER_USERNAME:?Set APP_USER_USERNAME}
+    APP_USER_PASSWORD: ${APP_USER_PASSWORD:?Set APP_USER_PASSWORD}
+    MOEX_BACKEND_FACTORY: moex_ml.backend:create_backend
+    MOEX_ARTIFACTS_DIR: /app/artifacts
+
 services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
     healthcheck:
-      test: ["CMD-SHELL","pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 5s
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 3s
       timeout: 5s
-      retries: 5
-
+      retries: 20
     volumes:
       - moex_db:/var/lib/postgresql/data
   migrate:
-    build: .
-    image: moexml
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_HOST: ${POSTGRES_HOST}
-      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
-    command: ["alembic", "upgrade", "head"]
+    <<: *app
+    command: [alembic, upgrade, head]
     depends_on:
       db:
         condition: service_healthy
-    
   seed:
-    build: .
-    image: moexml
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_HOST: ${POSTGRES_HOST}
-      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
-      APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME}
-      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
-      APP_USER_USERNAME: ${APP_USER_USERNAME}
-      APP_USER_PASSWORD: ${APP_USER_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
-    command: ["sh", "-c", "python -m moex_ml.scripts.load_features && python -m moex_ml.scripts.create_users"]
+    <<: *app
+    command: [python, -m, moex_ml.scripts.seed]
     depends_on:
-      db:
-        condition: service_healthy
       migrate:
         condition: service_completed_successfully
   yearlongproject:
-    image: moexml
-    depends_on:
-      db:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
-      seed:
-        condition: service_completed_successfully 
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_HOST: ${POSTGRES_HOST}
-      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
-      MOEX_BACKEND_FACTORY: moex_ml.backend:create_backend
-      JWT_SECRET: ${JWT_SECRET}
-    build:
-      context: .
-      dockerfile: ./Dockerfile
+    <<: *app
     ports:
-      - 8000:8000
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
       interval: 5s
       timeout: 5s
-      retries: 5
-      start_period: 10s
-
+      retries: 20
+      start_period: 20s
 volumes:
   moex_db:

@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from moex_ml.db.models import Feature
 from moex_ml.forecasting.registry import default_artifacts_dir, file_sha256
-from moex_ml.forecasting.schema import FEATURE_FIELDS
+from moex_ml.forecasting.schema import FEATURE_FIELDS, FEATURE_SCHEMA_VERSION
 
 KEY_FIELDS: tuple[str, ...] = (
     "secid",
@@ -75,6 +75,11 @@ def parse_feature_row(raw: Mapping[str, str]) -> dict[str, object]:
     secid = raw["secid"].strip()
     dataset_version = raw["dataset_version"].strip()
     feature_schema_version = raw["feature_schema_version"].strip()
+    if (
+        dataset_version != "moex-prepped-v1"
+        or feature_schema_version != FEATURE_SCHEMA_VERSION
+    ):
+        raise ValueError("Snapshot version mismatch")
     if not secid or not dataset_version or not feature_schema_version:
         raise ValueError(f"Пустые ключевые поля в строке: {dict(raw)!r}")
 
@@ -106,9 +111,18 @@ def iter_feature_batches(
                 f"В файле {features_path} отсутствуют колонки: {', '.join(missing)}"
             )
 
+        extra = set(fieldnames) - set(EXPECTED_COLUMNS)
+        if extra:
+            raise ValueError(f"Unexpected columns: {sorted(extra)}")
+        seen: set[tuple[object, object, object]] = set()
         batch: list[dict[str, object]] = []
         for raw_row in reader:
-            batch.append(parse_feature_row(raw_row))
+            record = parse_feature_row(raw_row)
+            key = (record["secid"], record["trade_date"], record["dataset_version"])
+            if key in seen:
+                raise ValueError("Duplicate snapshot key")
+            seen.add(key)
+            batch.append(record)
             if len(batch) >= batch_size:
                 yield batch
                 batch = []
@@ -140,6 +154,26 @@ def load_features_into_db(
     return processed, max(0, after - before)
 
 
+def load_features(directory: Path) -> int:
+    """Verify the complete versioned snapshot and load it in one transaction."""
+    from moex_ml.db.session import SessionLocal
+
+    meta_path = directory / META_FILENAME
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    path = directory / FEATURES_FILENAME
+    verify_features_checksum(path, meta_path)
+    if (
+        meta["dataset_version"] != "moex-prepped-v1"
+        or meta["feature_schema_version"] != FEATURE_SCHEMA_VERSION
+    ):
+        raise ValueError("Snapshot metadata version mismatch")
+    with SessionLocal.begin() as session:
+        processed, _ = load_features_into_db(session, path)
+        if processed != meta["rows"]:
+            raise ValueError("Snapshot row count mismatch")
+    return processed
+
+
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Загрузка признаков MOEX в таблицу PostgreSQL features."
@@ -165,6 +199,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = _parse_args(argv)
 
     default_path = default_features_path()
+    if args.path is None:
+        print(
+            f"Snapshot verified and loaded: {load_features(default_path.parent)} rows"
+        )
+        return
     features_path: Path = args.path if args.path is not None else default_path
     if not features_path.is_file():
         raise FileNotFoundError(f"Файл признаков не найден: {features_path}")
@@ -182,9 +221,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             batch_size=args.batch_size,
         )
 
-    print(
-        f"Признаки загружены: обработано {processed}, добавлено новых {inserted}"
-    )
+    print(f"Признаки загружены: обработано {processed}, добавлено новых {inserted}")
 
 
 if __name__ == "__main__":

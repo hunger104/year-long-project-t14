@@ -129,17 +129,17 @@ FastAPI-сервис
 <tr style="border: 0;">
 <td valign="middle" style="border: 0;">
 <b style="font-color: #0bad69;">Куратор:</b> <br> Александр Голубев
-    </td>    
+    </td>
 <td valign="middle" style="border: 0;">
       <img src="https://img.shields.io/badge/Telegram-8A2BE2?style=for-the-badge&logo=telegram&logoColor=white" alt="icon" />
     </td>
-    
+
   </tr>
 </table>
 
 <hr>
 <table border="0" style="border-collapse: collapse; border: 0;">
-  
+
 </table>
 Распределение ролей внутри команды будет определено на старте работы над следующим этапом проекта.
 
@@ -204,6 +204,10 @@ FastAPI-сервис
 
 Сервис прогнозирования волатильности реализован на **FastAPI** с **PostgreSQL** (SQLAlchemy 2 + Alembic), **JWT**-авторизацией и контейнеризацией в Docker Compose.
 
+В текущем чекпойнте реализован прогноз по историческому тикеру и дате двумя моделями: `linear-v1` и `knn-v1`. Портфельная оптимизация и VPS-деплой относятся к плану проекта выше. Все необходимые артефакты моделей и признаков включены в репозиторий.
+
+Прогнозируется RMS дневных доходностей на следующие 21 торговое наблюдение: `daily_rms` выражен в долях (0.02 = 2%), `log_rms` — его натуральный логарифм. Это не суммарный риск за 21 день. `out_of_training_period` означает дату позже периода обучения, а не гарантированную независимую оценку качества.
+
 ### Запуск в Docker Compose
 
 1. Создайте файл `.env` из шаблона и заполните пароли и `JWT_SECRET` (минимум 32 байта):
@@ -216,7 +220,7 @@ FastAPI-сервис
 2. Запустите PostgreSQL, миграции Alembic, загрузку признаков/пользователей (`seed`) и API:
 
    ```bash
-   docker compose up -d --build --wait
+   docker compose up -d --build --wait --wait-timeout 240
    ```
 
 3. Остановка контейнеров:
@@ -228,7 +232,9 @@ FastAPI-сервис
 
 ### Локальный запуск (без Docker)
 
-При наличии доступного PostgreSQL и заполненного `.env`:
+Нужны Python 3.12+ и закреплённый в проекте uv 0.9.1. Если системный uv другой версии, вместо `uv` в командах ниже используйте `uvx uv==0.9.1`.
+
+При наличии доступного PostgreSQL и заполненного `.env` (`POSTGRES_HOST=localhost` для БД на компьютере; внутри Compose используется `db`):
 
 ```bash
 uv sync --frozen
@@ -241,7 +247,7 @@ uv run uvicorn moex_ml.app:app --host 127.0.0.1 --port 8000 --env-file .env
 Проверки качества кода и тесты:
 
 ```bash
-uv run ruff check src/moex_ml tests
+uv run ruff check src/moex_ml tests scripts/smoke_api.py
 uv run mypy
 uv run pytest
 ```
@@ -280,3 +286,4 @@ curl -s -X DELETE "http://127.0.0.1:8000/history?confirm=true" \
 
 Подробности по контрактам API, БД и авторизации: [docs/API_INTEGRATION.md](docs/API_INTEGRATION.md), [docs/DB_AUTH.md](docs/DB_AUTH.md).
 
+Проверки с реальной PostgreSQL и сценарий HTTP с перезапуском API описаны в [docs/API_INTEGRATION.md](docs/API_INTEGRATION.md); результаты локальных проверок — в [docs/VERIFICATION.md](docs/VERIFICATION.md).

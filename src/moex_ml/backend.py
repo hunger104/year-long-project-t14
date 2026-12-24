@@ -60,16 +60,44 @@ def db_session() -> Iterator[Session]:
 class DatabaseBackend:
     """Реализация интерфейса Backend для приложения MOEX Risk Service."""
 
+    def __init__(self, session: Session | None = None) -> None:
+        self.session = session
+
+    def bind_session(self, session: Session) -> "DatabaseBackend":
+        """Use the request-scoped session injected by FastAPI Depends."""
+        return DatabaseBackend(session)
+
+    @contextmanager
+    def operation(self) -> Iterator[Session]:
+        if self.session is None:
+            with db_session() as session:
+                yield session
+        else:
+            try:
+                yield self.session
+            except OperationalError as error:
+                self.session.rollback()
+                raise ServiceError(
+                    503, "database_unavailable", "База данных временно недоступна"
+                ) from error
+            except Exception:
+                self.session.rollback()
+                raise
+
     def ready(self) -> bool:
         """Проверить подключение к БД и доступность основных таблиц."""
 
         try:
-            with db_session() as session:
+            with self.operation() as session:
                 # Проверяем наличие таблиц и ожидаемых столбцов.
                 # LIMIT 0 позволяет проверить структуру без чтения строк.
                 session.execute(text("SELECT id FROM users LIMIT 0"))
 
-                session.execute(text("SELECT id FROM features LIMIT 0"))
+                if (
+                    session.execute(text("SELECT id FROM features LIMIT 1")).first()
+                    is None
+                ):
+                    return False
 
                 session.execute(
                     text("SELECT id, feature_schema_version FROM predictions LIMIT 0")
@@ -85,7 +113,7 @@ class DatabaseBackend:
     def login(self, username: str, password: str) -> str:
         """Проверить логин и пароль и вернуть JWT."""
 
-        with db_session() as session:
+        with self.operation() as session:
             return users.login(
                 session,
                 username,
@@ -95,7 +123,7 @@ class DatabaseBackend:
     def current_user(self, token: str) -> User:
         """Получить активного пользователя по JWT."""
 
-        with db_session() as session:
+        with self.operation() as session:
             return users.current_user(
                 session,
                 token,
@@ -108,7 +136,7 @@ class DatabaseBackend:
     ) -> FeatureRow:
         """Получить признаки акции на указанную дату."""
 
-        with db_session() as session:
+        with self.operation() as session:
             return features.get_features(
                 session,
                 secid,
@@ -118,7 +146,7 @@ class DatabaseBackend:
     def assets(self) -> list[Asset]:
         """Получить список доступных акций и диапазонов дат."""
 
-        with db_session() as session:
+        with self.operation() as session:
             return features.get_assets(session)
 
     def save(
@@ -133,7 +161,7 @@ class DatabaseBackend:
     ) -> Prediction:
         """Сохранить результат прогнозирования."""
 
-        with db_session() as session:
+        with self.operation() as session:
             return predictions.save_prediction(
                 session=session,
                 user=user,
@@ -152,7 +180,7 @@ class DatabaseBackend:
     ) -> History:
         """Получить историю прогнозов текущего пользователя."""
 
-        with db_session() as session:
+        with self.operation() as session:
             return predictions.get_history(
                 session,
                 user,
@@ -166,7 +194,7 @@ class DatabaseBackend:
     ) -> int:
         """Удалить историю с проверкой прав пользователя."""
 
-        with db_session() as session:
+        with self.operation() as session:
             return predictions.delete_history(
                 session,
                 user,
@@ -189,7 +217,7 @@ class DatabaseBackend:
         """Получить статистику сервиса за указанный период."""
 
         # Права администратора проверяются в API Александра.
-        with db_session() as session:
+        with self.operation() as session:
             return events.get_stats(
                 session,
                 date_from,
