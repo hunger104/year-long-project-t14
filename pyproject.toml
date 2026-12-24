@@ -51,7 +51,12 @@ extend-exclude=["*.ipynb"]
 
 [tool.mypy]
 strict=true
-files=["src/moex_ml/app.py"]
+files=["src/moex_ml/app.py", "src/moex_ml/forecasting"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Эти библиотеки не поставляют типы: игнорируем только их, а не весь проект.
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "joblib", "pandas", "pandas.*"]
+ignore_missing_imports = true
