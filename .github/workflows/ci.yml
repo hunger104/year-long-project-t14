@@ -15,15 +15,34 @@ jobs:
         run: uv run mypy
       - name: Run tests
         run: uv run pytest
+
   docker-check:
     needs: test-and-lint
     runs-on: ubuntu-latest
     env:
-      POSTGRESS_USER: ci_user
-      POSTGRESS_PASS: ci_pass
-      POSTGRESS_DB: ci_db
+      POSTGRES_USER: ci_user
+      POSTGRES_PASSWORD: ci_pass
+      POSTGRES_DB: ci_db
+      POSTGRES_HOST: db
+      APP_ADMIN_USERNAME: admin
+      APP_ADMIN_PASSWORD: admin 
+      APP_USER_USERNAME: appuser
+      APP_USER_PASSWORD: userpass
+
     steps:
       - uses: actions/checkout@v4
+      - name: Generate JWT secret
+        run: |
+          JWT_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$JWT_SECRET"
+          echo "JWT_SECRET=$JWT_SECRET" >> "$GITHUB_ENV"
       - run: docker compose up -d --build --wait
       - run: curl -f --retry 5 --retry-delay 2 --retry-connrefused http://localhost:8000/health
-      - run: docker compose down
+      - name: Show compose logs on failure
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=100 migrate seed yearlongproject
+      - name: Cleanup containers
+        if: always()
+        run: docker compose down -v

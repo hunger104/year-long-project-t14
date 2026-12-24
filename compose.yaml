@@ -2,12 +2,12 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_USER: ${POSTGRESS_USER}
-      POSTGRES_PASSWORD: ${POSTGRESS_PASS}
-      POSTGRES_DB: ${POSTGRESS_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     
     healthcheck:
-      test: ["CMD-SHELL","pg_isready -U ${POSTGRESS_USER} -d ${POSTGRESS_DB}"]
+      test: ["CMD-SHELL","pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -17,7 +17,13 @@ services:
   migrate:
     build: .
     image: moexml
-    command: ["python", "-c", "print('init ok')"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+    command: ["alembic", "upgrade", "head"]
     depends_on:
       db:
         condition: service_healthy
@@ -25,7 +31,18 @@ services:
   seed:
     build: .
     image: moexml
-    command: ["python", "-c", "print('init ok')"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
+      APP_USER_USERNAME: ${APP_USER_USERNAME}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    command: ["sh", "-c", "python -m moex_ml.scripts.load_features && python -m moex_ml.scripts.create_users"]
     depends_on:
       db:
         condition: service_healthy
@@ -39,7 +56,15 @@ services:
       migrate:
         condition: service_completed_successfully
       seed:
-        condition: service_completed_successfully  
+        condition: service_completed_successfully 
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      MOEX_BACKEND_FACTORY: moex_ml.backend:create_backend
+      JWT_SECRET: ${JWT_SECRET}
     build:
       context: .
       dockerfile: ./Dockerfile
