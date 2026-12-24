@@ -23,6 +23,7 @@
 | `repositories/features.py` | Получение признаков |
 | `repositories/predictions.py` | Управление историей прогнозов |
 | `repositories/events.py` | Регистрация событий и статистика |
+| `scripts/load_features.py` | Загрузка признаков в таблицу `features` |
 | `scripts/create_users.py` | Создание начальных пользователей |
 | `backend.py` | Реализация интерфейса Backend |
 
@@ -226,8 +227,9 @@ POSTGRES_HOST=db.
 alembic upgrade head
 ```
 
-Команда создания пользователей:
+Команда загрузки признаков и создания пользователей:
 
 ```bash
+python -m moex_ml.scripts.load_features
 python -m moex_ml.scripts.create_users
 ```

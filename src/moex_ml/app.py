@@ -1,4 +1,4 @@
-"""Uvicorn entry point (demo_app kept for the team's existing Docker command)."""
+"""Uvicorn entry point."""
 
 from moex_ml.service.api import create_app
 
