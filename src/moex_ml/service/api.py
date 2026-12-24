@@ -5,11 +5,11 @@ from __future__ import annotations
 import importlib
 import logging
 import os
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from time import perf_counter
-from typing import Annotated, Literal, cast
+from typing import Annotated, Literal, Protocol, cast
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Form, Query, Request
@@ -17,6 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import Field
+from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
@@ -93,12 +94,37 @@ class Deleted(Schema):
     deleted_count: int = Field(ge=0)
 
 
-def get_backend(request: Request) -> Backend:
+def base_backend(request: Request) -> Backend:
     backend = cast(Backend | None, request.app.state.backend)
     if backend is None:
         raise ServiceError(
             503, "backend_unavailable", "DB/auth adapter is not configured"
         )
+    return backend
+
+
+class SessionBindable(Protocol):
+    def bind_session(self, session: Session) -> Backend: ...
+
+
+def get_db_session(request: Request) -> Iterator[Session | None]:
+    backend = request.app.state.backend
+    if backend is not None and callable(getattr(backend, "bind_session", None)):
+        from moex_ml.db.session import SessionLocal
+
+        with SessionLocal() as session:
+            yield session
+    else:
+        yield None
+
+
+def get_backend(
+    request: Request,
+    session: Annotated[Session | None, Depends(get_db_session)],
+) -> Backend:
+    backend = base_backend(request)
+    if session is not None:
+        return cast(SessionBindable, backend).bind_session(session)
     return backend
 
 
@@ -109,10 +135,11 @@ def get_registry(request: Request) -> ModelRegistry:
 def current_user(
     token: Annotated[str | None, Depends(oauth)],
     request: Request,
+    session: Annotated[Session | None, Depends(get_db_session)],
 ) -> User:
     if not token:
         raise ServiceError(401, "unauthorized", "Bearer token required")
-    return get_backend(request).current_user(token)
+    return get_backend(request, session).current_user(token)
 
 
 DB = Annotated[Backend, Depends(get_backend)]
@@ -180,7 +207,7 @@ def create_app(
                     created_at=datetime.now(UTC),
                 )
                 try:
-                    await run_in_threadpool(get_backend(request).record_event, event)
+                    await run_in_threadpool(base_backend(request).record_event, event)
                 except Exception:
                     logger.warning(
                         "Telemetry unavailable request_id=%s", event.request_id
@@ -217,7 +244,7 @@ def create_app(
     @app.get("/health", response_model=Health, responses={503: {"model": Health}})
     def health(request: Request) -> Health | JSONResponse:
         try:
-            ready = get_backend(request).ready()
+            ready = base_backend(request).ready()
         except Exception:
             ready = False
         if not ready:

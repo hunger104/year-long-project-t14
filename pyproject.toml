@@ -58,7 +58,7 @@ extend-exclude=["*.ipynb"]
 
 [tool.mypy]
 strict=true
-files=["src/moex_ml/app.py", "src/moex_ml/forecasting", "src/moex_ml/service"]
+files=["src/moex_ml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

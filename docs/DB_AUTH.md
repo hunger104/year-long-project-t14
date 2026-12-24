@@ -231,3 +231,9 @@ alembic upgrade head
 ```bash
 python -m moex_ml.scripts.create_users
 ```
+
+## Загрузка полного снимка признаков
+
+После миграций: `python -m moex_ml.scripts.load_features`. Полная инициализация данных и пользователей: `python -m moex_ml.scripts.seed`. В Compose это выполняется автоматически; все настройки теперь используют единые имена `POSTGRES_*` (без `POSTGRESS_*`).
+
+В HTTP-запросах Session передаётся через Depends и привязывается к DatabaseBackend; телеметрия использует отдельную транзакцию.
