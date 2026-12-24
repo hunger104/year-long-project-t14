@@ -2,7 +2,7 @@
 
 # Стандартные типы Python для работы с датами
 from datetime import date, datetime
-
+from sqlalchemy import UniqueConstraint
 from sqlalchemy import (
     CheckConstraint,  # Ограничение допустимых значений
     Date,             # Дата без времени
@@ -222,3 +222,78 @@ class Event(Base):
         server_default=func.now(),
         nullable=False,
     )
+
+
+class Feature(Base):
+    """Исторические признаки для прогнозирования волатильности."""
+
+    # Название таблицы в PostgreSQL
+    __tablename__ = "features"
+
+    # Запрещаем дублирование наблюдений для одной акции,
+    # одной даты и одной версии датасета.
+    __table_args__ = (
+        UniqueConstraint(
+            "secid",
+            "trade_date",
+            "dataset_version",
+            name="uq_features_secid_date_version",
+        ),
+    )
+
+    # Внутренний уникальный идентификатор записи
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    # Тикер акции, например SBER
+    secid: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+    )
+
+    # Торговая дата, на которую рассчитаны признаки.
+    # Соответствует параметру as_of в API.
+    trade_date: Mapped[date] = mapped_column(
+        Date,
+        nullable=False,
+    )
+
+    # Версия исходного датасета
+    dataset_version: Mapped[str] = mapped_column(
+        String(100),
+        nullable=False,
+    )
+
+    # Версия структуры признаков
+    feature_schema_version: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+    )
+
+    # Логарифмические доходности акции
+    ret_1d: Mapped[float | None] = mapped_column(Double)
+    ret_5d: Mapped[float | None] = mapped_column(Double)
+    ret_21d: Mapped[float | None] = mapped_column(Double)
+
+    # Историческая RMS-волатильность акции
+    vol_5d: Mapped[float | None] = mapped_column(Double)
+    vol_21d: Mapped[float | None] = mapped_column(Double)
+    vol_63d: Mapped[float | None] = mapped_column(Double)
+
+    # Волатильность Паркинсона на основе дневных high и low
+    range_vol_21d: Mapped[float | None] = mapped_column(Double)
+
+    # Просадка относительно максимальной цены за 21 день
+    drawdown_21d: Mapped[float | None] = mapped_column(Double)
+
+    # Средний дневной торговый оборот в рублях
+    turnover_21d: Mapped[float | None] = mapped_column(Double)
+
+    # Отношение среднего оборота за 5 дней
+    # к среднему обороту за 63 дня
+    turnover_ratio_5_63: Mapped[float | None] = mapped_column(Double)
+
+    # Дневная логарифмическая доходность индекса IMOEX
+    imoex_ret_1d: Mapped[float | None] = mapped_column(Double)
+
+    # Волатильность индекса IMOEX за 21 день
+    imoex_vol_21d: Mapped[float | None] = mapped_column(Double)
