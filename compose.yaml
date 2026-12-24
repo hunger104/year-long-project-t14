@@ -42,7 +42,7 @@ services:
       APP_USER_USERNAME: ${APP_USER_USERNAME}
       APP_USER_PASSWORD: ${APP_USER_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
-    command: ["python", "-m", "moex_ml.scripts.create_users"]
+    command: ["sh", "-c", "python -m moex_ml.scripts.load_features && python -m moex_ml.scripts.create_users"]
     depends_on:
       db:
         condition: service_healthy

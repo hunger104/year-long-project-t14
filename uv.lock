@@ -1453,8 +1453,6 @@ dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
     { name = "joblib" },
-    { name = "kagglehub" },
-    { name = "matplotlib" },
     { name = "numpy" },
     { name = "pandas" },
     { name = "psycopg", extra = ["binary"] },
@@ -1463,10 +1461,7 @@ dependencies = [
     { name = "pyjwt" },
     { name = "python-multipart" },
     { name = "scikit-learn" },
-    { name = "scipy" },
-    { name = "seaborn" },
     { name = "sqlalchemy" },
-    { name = "statsmodels" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -1484,6 +1479,11 @@ dev = [
 jup = [
     { name = "ipykernel" },
     { name = "ipywidgets" },
+    { name = "kagglehub" },
+    { name = "matplotlib" },
+    { name = "scipy" },
+    { name = "seaborn" },
+    { name = "statsmodels" },
 ]
 
 [package.metadata]
@@ -1491,8 +1491,6 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.20.1" },
     { name = "fastapi", specifier = ">=0.168.4" },
     { name = "joblib", specifier = ">=1.6.0,<2" },
-    { name = "kagglehub", specifier = ">=1.0.3" },
-    { name = "matplotlib", specifier = ">=3.9.0,<6.0.0" },
     { name = "numpy", specifier = ">=2.0.0,<3.0.0" },
     { name = "pandas", specifier = ">=2.2.0,<3.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3" },
@@ -1501,10 +1499,7 @@ requires-dist = [
     { name = "pyjwt", specifier = ">=2.15.1" },
     { name = "python-multipart", specifier = ">=0.0.37" },
     { name = "scikit-learn", specifier = "==1.9.1" },
-    { name = "scipy", specifier = ">=1.18.1" },
-    { name = "seaborn", specifier = ">=0.13.2" },
     { name = "sqlalchemy", specifier = ">=2.0,<3" },
-    { name = "statsmodels", specifier = ">=0.15.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.58.0" },
 ]
 
@@ -1520,6 +1515,11 @@ dev = [
 jup = [
     { name = "ipykernel", specifier = ">=7.4.0" },
     { name = "ipywidgets", specifier = ">=8.1.9" },
+    { name = "kagglehub", specifier = ">=1.0.3" },
+    { name = "matplotlib", specifier = ">=3.9.0,<6.0.0" },
+    { name = "scipy", specifier = ">=1.18.1" },
+    { name = "seaborn", specifier = ">=0.13.2" },
+    { name = "statsmodels", specifier = ">=0.15.0" },
 ]
 
 [[package]]
