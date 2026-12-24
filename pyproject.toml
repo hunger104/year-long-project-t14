@@ -14,6 +14,7 @@ dependencies = [
     "joblib>=1.6.0,<2",
     "fastapi>=0.168.4",
     "uvicorn[standard]>=0.58.0",
+    "python-multipart>=0.0.37",
 ]
 
 [build-system]
@@ -51,7 +52,7 @@ extend-exclude=["*.ipynb"]
 
 [tool.mypy]
 strict=true
-files=["src/moex_ml/app.py", "src/moex_ml/forecasting"]
+files=["src/moex_ml/app.py", "src/moex_ml/forecasting", "src/moex_ml/service"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

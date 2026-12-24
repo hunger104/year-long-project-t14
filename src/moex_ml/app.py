@@ -1,7 +1,6 @@
-from fastapi import FastAPI
+"""Uvicorn entry point (demo_app kept for the team's existing Docker command)."""
 
-demo_app=FastAPI()
+from moex_ml.service.api import create_app
 
-@demo_app.get("/health")
-def health() -> dict[str,str]:
-    return {"status":"OK"}
+app = create_app()
+demo_app = app
