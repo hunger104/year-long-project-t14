@@ -2,12 +2,12 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_USER: ${POSTGRESS_USER}
-      POSTGRES_PASSWORD: ${POSTGRESS_PASS}
-      POSTGRES_DB: ${POSTGRESS_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASS}
+      POSTGRES_DB: ${POSTGRES_DB}
     
     healthcheck:
-      test: ["CMD-SHELL","pg_isready -U ${POSTGRESS_USER} -d ${POSTGRESS_DB}"]
+      test: ["CMD-SHELL","pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -17,6 +17,12 @@ services:
   migrate:
     build: .
     image: moexml
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASS}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
     command: ["python", "-c", "print('init ok')"]
     depends_on:
       db:
@@ -25,6 +31,12 @@ services:
   seed:
     build: .
     image: moexml
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASS}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
     command: ["python", "-c", "print('init ok')"]
     depends_on:
       db:
@@ -39,7 +51,14 @@ services:
       migrate:
         condition: service_completed_successfully
       seed:
-        condition: service_completed_successfully  
+        condition: service_completed_successfully 
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASS}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+
     build:
       context: .
       dockerfile: ./Dockerfile

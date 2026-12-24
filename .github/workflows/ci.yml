@@ -19,9 +19,10 @@ jobs:
     needs: test-and-lint
     runs-on: ubuntu-latest
     env:
-      POSTGRESS_USER: ci_user
-      POSTGRESS_PASS: ci_pass
-      POSTGRESS_DB: ci_db
+      POSTGRES_USER: ci_user
+      POSTGRES_PASS: ci_pass
+      POSTGRES_DB: ci_db
+      POSTGRES_HOST: db
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build --wait
