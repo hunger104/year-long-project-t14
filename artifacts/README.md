@@ -112,9 +112,9 @@ registry.get_info("linear-v1").is_out_of_training_period(date(2025, 6, 16))   # 
 Все файлы лежат в Git. Чтобы пересоздать их, нужен интернет для Kaggle и CSV-прогнозы ноутбуков (либо флаг `--skip-notebook-check`, тогда сверка с ноутбуками пропускается):
 
 ```bash
-uv sync
+uv sync --group jup
 # выполнить notebooks/ML_linear.ipynb и notebooks/ML_knn.ipynb: они сохраняют CSV-прогнозы в reports/
-uv run python scripts/build_forecasting_artifacts.py
+uv run --group jup python scripts/build_forecasting_artifacts.py
 ```
 
 Скрипт скачивает данные Андрея через `kagglehub`, проверяет SHA-256, пишет файл признаков, делает аудит, обучает обе модели, сверяет метрики с `reports/` и прогнозы с ноутбуками и перезаписывает `manifest.json` и `examples/forecast_examples.json`. Файл признаков воспроизводится побайтно (gzip без времени в заголовке); файлы `*.joblib` при повторном обучении могут отличаться байтами, поэтому после пересоздания обновляются контрольные суммы в `manifest.json` и в этой таблице.

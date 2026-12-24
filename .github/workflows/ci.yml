@@ -49,13 +49,17 @@ jobs:
       POSTGRES_USER: ci_user
       POSTGRES_PASSWORD: ci-only-pass
       POSTGRES_DB: moex_ci
-      JWT_SECRET: ci-only-secret-at-least-thirty-two-bytes
       APP_ADMIN_USERNAME: ci-admin
       APP_ADMIN_PASSWORD: ci-only-admin-pass
       APP_USER_USERNAME: ci-user
       APP_USER_PASSWORD: ci-only-user-pass
     steps:
       - uses: actions/checkout@v4
+      - name: Generate JWT secret
+        run: |
+          JWT_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$JWT_SECRET"
+          echo "JWT_SECRET=$JWT_SECRET" >> "$GITHUB_ENV"
       - run: docker compose up -d --build --wait --wait-timeout 240
       - run: python scripts/smoke_api.py
       - name: Restart API and verify persisted history

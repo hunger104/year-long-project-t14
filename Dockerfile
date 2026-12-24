@@ -8,6 +8,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY src/ ./src/
 COPY artifacts/ ./artifacts/
+ENV MOEX_ARTIFACTS_DIR=/app/artifacts
 COPY alembic.ini ./
 COPY alembic/ ./alembic/
 RUN uv sync --no-dev --frozen

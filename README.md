@@ -114,6 +114,8 @@ docker compose down -v
 
 ## Разработка и тесты
 
+Для исследований и пересоздания артефактов дополнительно установите группу `jup`: `uv sync --group jup`.
+
 Python 3.12+, uv 0.9.1 (при другой системной версии: `uvx uv==0.9.1`).
 
 ```bash
@@ -141,7 +143,7 @@ MOEX_INTEGRATION=1 uv run pytest tests/test_postgres_integration.py -q
 | Александр / hunger104 | KNN, общие метрики; HTTP-маршруты и Pydantic-схемы, ошибки, интеграция, загрузка данных и проверки общего запуска |
 | Анна / annkozl | HAR/линейные модели/Ridge; библиотека прогнозирования, артефакты и исторические признаки, сверка с ноутбуками |
 | Павел / PavelFyord | Baselines/EWMA; ORM PostgreSQL, три миграции Alembic, JWT/Argon2, история, доступ и SQL-статистика, Backend |
-| Андрей / Maximovex | Подготовка исходного датасета; первоначальные Docker/Compose и CI, инфраструктурные доработки |
+| Андрей / Maximovex | Подготовка исходного датасета; Docker/Compose и CI, загрузчик признаков и его unit-тесты, разделение зависимостей сервиса и ноутбуков |
 
 PRO: слои API/схем/библиотеки моделей/репозиториев/ORM; сессия БД и пользователь через Depends; Alembic; окружение и .env.example; .dockerignore и USER; ruff, строгий mypy по src/moex_ml, pytest/TestClient; GET /stats; защищённый DELETE /history. Секреты не включены в Git.
 

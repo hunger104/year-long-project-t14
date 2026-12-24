@@ -184,7 +184,7 @@ def test_postgres_percentiles_and_snapshot_integrity(integrated, tmp_path):
     shutil.copytree(ROOT / "artifacts/features", tmp_path / "snapshot")
     path = tmp_path / "snapshot/features_v1.csv.gz"
     path.write_bytes(b"corrupt")
-    with pytest.raises(ValueError, match="checksum"):
+    with pytest.raises(ValueError, match="сумма|checksum"):
         load_features(path.parent)
     with SessionLocal() as session:
         assert session.scalar(select(func.count()).select_from(Feature)) == 85374
