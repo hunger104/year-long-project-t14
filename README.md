@@ -200,6 +200,83 @@ FastAPI-сервис
 </div>
 
 
-## FastAPI: чекпойнт 4
+## 🚀 FastAPI: чекпойнт 4
 
-HTTP-слой, команды запуска, маршруты и точный статус подключения БД/JWT описаны в [docs/API_INTEGRATION.md](docs/API_INTEGRATION.md). Без адаптера БД `/health` возвращает 503: общий сервис ещё требует завершения интеграции с частью Павла.
+Сервис прогнозирования волатильности реализован на **FastAPI** с **PostgreSQL** (SQLAlchemy 2 + Alembic), **JWT**-авторизацией и контейнеризацией в Docker Compose.
+
+### Запуск в Docker Compose
+
+1. Создайте файл `.env` из шаблона и заполните пароли и `JWT_SECRET` (минимум 32 байта):
+
+   ```bash
+   cp .env.example .env
+   openssl rand -hex 32   # сгенерировать значение для JWT_SECRET
+   ```
+
+2. Запустите PostgreSQL, миграции Alembic, загрузку признаков/пользователей (`seed`) и API:
+
+   ```bash
+   docker compose up -d --build --wait
+   ```
+
+3. Остановка контейнеров:
+
+   ```bash
+   docker compose down      # сохранить данные БД в volume
+   docker compose down -v   # остановить и очистить volume БД
+   ```
+
+### Локальный запуск (без Docker)
+
+При наличии доступного PostgreSQL и заполненного `.env`:
+
+```bash
+uv sync --frozen
+uv run alembic upgrade head
+uv run python -m moex_ml.scripts.load_features
+uv run python -m moex_ml.scripts.create_users
+uv run uvicorn moex_ml.app:app --host 127.0.0.1 --port 8000 --env-file .env
+```
+
+Проверки качества кода и тесты:
+
+```bash
+uv run ruff check src/moex_ml tests
+uv run mypy
+uv run pytest
+```
+
+### Swagger UI и маршруты
+
+- **Swagger UI (`/docs`):** http://127.0.0.1:8000/docs
+- **Публичные маршруты:** `GET /info`, `GET /health`, `GET /models`, `GET /assets`, `POST /auth/token`
+- **Защищённые JWT маршруты:** `POST /forward`, `GET /history` (фильтрация и пагинация), `DELETE /history` (`confirm=true`), `GET /stats` (только `admin`)
+
+### Примеры запросов `curl`
+
+```bash
+# 1. Описание сервиса, готовность и список моделей
+curl -s http://127.0.0.1:8000/info
+curl -s http://127.0.0.1:8000/health
+curl -s http://127.0.0.1:8000/models
+
+# 2. Получение JWT-токена (подставьте логин и пароль из .env)
+TOKEN=$(curl -s -X POST http://127.0.0.1:8000/auth/token \
+  -d 'username=user' -d 'password=YOUR_PASSWORD' \
+  | python3 -c "import sys, json; print(json.load(sys.stdin)['access_token'])")
+
+# 3. Прогноз волатильности (POST /forward)
+curl -s -X POST http://127.0.0.1:8000/forward \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"secid":"SBER","as_of":"2025-06-16","model_id":"linear-v1"}'
+
+# 4. История прогнозов и её очистка
+curl -s "http://127.0.0.1:8000/history?secid=SBER&limit=5" \
+  -H "Authorization: Bearer $TOKEN"
+curl -s -X DELETE "http://127.0.0.1:8000/history?confirm=true" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Подробности по контрактам API, БД и авторизации: [docs/API_INTEGRATION.md](docs/API_INTEGRATION.md), [docs/DB_AUTH.md](docs/DB_AUTH.md).
+
