@@ -20,6 +20,7 @@ dependencies = [
     "pyjwt>=2.15.1",
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.37",
 ]
 
 [build-system]
@@ -57,7 +58,12 @@ extend-exclude=["*.ipynb"]
 
 [tool.mypy]
 strict=true
-files=["src/moex_ml/app.py"]
+files=["src/moex_ml/app.py", "src/moex_ml/forecasting", "src/moex_ml/service"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Эти библиотеки не поставляют типы: игнорируем только их, а не весь проект.
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "joblib", "pandas", "pandas.*"]
+ignore_missing_imports = true

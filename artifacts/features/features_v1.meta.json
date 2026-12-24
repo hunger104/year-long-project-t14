@@ -1,0 +1,194 @@
+{
+  "file": "features_v1.csv.gz",
+  "sha256": "6d54f212349655e2d17e771d169fca863d8277392eaa9c7bd73da3107dde21f3",
+  "sha256_uncompressed_csv": "ae6a52a4b893919a8570d4617047e47f83df121689098fac8d0aecdd571c100c",
+  "rows": 85374,
+  "secids": 44,
+  "first_trade_date": "2018-01-03",
+  "last_trade_date": "2026-11-02",
+  "dataset_version": "moex-prepped-v1",
+  "feature_schema_version": "1",
+  "key": [
+    "secid",
+    "trade_date",
+    "dataset_version"
+  ],
+  "source": {
+    "dataset": "andrejmaximov/moex-prepped/versions/1",
+    "files_sha256": {
+      "model_dataset.csv": "2d4c460d428707ef9cefcbdee5cc8bf66c1af80de627ee19b1038596d794f777",
+      "prices_clean.csv": "9e9479bb308b29b15dbd1dd55876146f61d145f4cb07afa8dd2bf8381b525858"
+    }
+  },
+  "columns": [
+    {
+      "name": "secid",
+      "type": "str",
+      "description": "тикер акции"
+    },
+    {
+      "name": "trade_date",
+      "type": "date",
+      "description": "дата as_of (YYYY-MM-DD)"
+    },
+    {
+      "name": "dataset_version",
+      "type": "str",
+      "description": "версия данных"
+    },
+    {
+      "name": "feature_schema_version",
+      "type": "str",
+      "description": "версия схемы признаков"
+    },
+    {
+      "name": "ret_1d",
+      "type": "float",
+      "description": "лог-доходность за день с дивидендами, доля (0.01 = 1%)",
+      "missing": 44
+    },
+    {
+      "name": "ret_5d",
+      "type": "float",
+      "description": "сумма дневных лог-доходностей за 5 наблюдений, доля",
+      "missing": 220
+    },
+    {
+      "name": "ret_21d",
+      "type": "float",
+      "description": "сумма дневных лог-доходностей за 21 наблюдение, доля",
+      "missing": 924
+    },
+    {
+      "name": "vol_5d",
+      "type": "float",
+      "description": "RMS дневных лог-доходностей за 5 наблюдений, доля",
+      "missing": 220
+    },
+    {
+      "name": "vol_21d",
+      "type": "float",
+      "description": "RMS дневных лог-доходностей за 21 наблюдение, доля",
+      "missing": 924
+    },
+    {
+      "name": "vol_63d",
+      "type": "float",
+      "description": "RMS дневных лог-доходностей за 63 наблюдения, доля",
+      "missing": 2772
+    },
+    {
+      "name": "range_vol_21d",
+      "type": "float",
+      "description": "волатильность Паркинсона (high, low) за 21 наблюдение, доля",
+      "missing": 880
+    },
+    {
+      "name": "drawdown_21d",
+      "type": "float",
+      "description": "close / максимум close за 21 наблюдение - 1, доля, не больше 0",
+      "missing": 880
+    },
+    {
+      "name": "turnover_21d",
+      "type": "float",
+      "description": "средний дневной оборот (value) за 21 наблюдение, рубли",
+      "missing": 880
+    },
+    {
+      "name": "turnover_ratio_5_63",
+      "type": "float",
+      "description": "оборот за 5 наблюдений / оборот за 63, без единиц",
+      "missing": 2861
+    },
+    {
+      "name": "imoex_ret_1d",
+      "type": "float",
+      "description": "лог-доходность индекса IMOEX за день, доля",
+      "missing": 30
+    },
+    {
+      "name": "imoex_vol_21d",
+      "type": "float",
+      "description": "RMS дневных лог-доходностей IMOEX за 21 наблюдение, доля",
+      "missing": 631
+    }
+  ],
+  "availability": "Все признаки считаются по данным до закрытия trade_date включительно. Таргет, split и флаги, зависящие от будущего окна, в файл не входят.",
+  "missing_policy": "Пустая ячейка означает, что значение нельзя посчитать (окно еще не накоплено). Нули вместо пропусков не подставляются; predict() для такой строки возвращает ошибку.",
+  "audit": {
+    "method": "Признаки пересчитаны независимым кодом (moex_ml.forecasting.feature_audit) из prices_clean.csv и дивидендов; дополнительно для случайных (акция, дата) пересчитаны по строкам не позже этой даты.",
+    "seed": 20261224,
+    "full_recompute": {
+      "rows": 85374,
+      "per_field": {
+        "ret_1d": {
+          "max_abs_diff": 5.273559366969494e-16,
+          "nan_mismatch": 0,
+          "out_of_tolerance": 0
+        },
+        "ret_5d": {
+          "max_abs_diff": 5.656282733856877e-16,
+          "nan_mismatch": 0,
+          "out_of_tolerance": 0
+        },
+        "ret_21d": {
+          "max_abs_diff": 1.0226194890883278e-15,
+          "nan_mismatch": 0,
+          "out_of_tolerance": 0
+        },
+        "vol_5d": {
+          "max_abs_diff": 2.3595491879802033e-15,
+          "nan_mismatch": 0,
+          "out_of_tolerance": 0
+        },
+        "vol_21d": {
+          "max_abs_diff": 4.698932215552176e-16,
+          "nan_mismatch": 0,
+          "out_of_tolerance": 0
+        },
+        "vol_63d": {
+          "max_abs_diff": 1.3530843112619095e-16,
+          "nan_mismatch": 0,
+          "out_of_tolerance": 0
+        },
+        "range_vol_21d": {
+          "max_abs_diff": 2.0990154059319366e-16,
+          "nan_mismatch": 0,
+          "out_of_tolerance": 0
+        },
+        "drawdown_21d": {
+          "max_abs_diff": 4.180683577104105e-16,
+          "nan_mismatch": 0,
+          "out_of_tolerance": 0
+        },
+        "turnover_21d": {
+          "max_abs_diff": 1.52587890625e-05,
+          "nan_mismatch": 0,
+          "out_of_tolerance": 0
+        },
+        "turnover_ratio_5_63": {
+          "max_abs_diff": 3.552713678800501e-15,
+          "nan_mismatch": 0,
+          "out_of_tolerance": 0
+        },
+        "imoex_ret_1d": {
+          "max_abs_diff": 9.985502008591496e-17,
+          "nan_mismatch": 0,
+          "out_of_tolerance": 0
+        },
+        "imoex_vol_21d": {
+          "max_abs_diff": 1.0668549377257364e-16,
+          "nan_mismatch": 0,
+          "out_of_tolerance": 0
+        }
+      },
+      "ok": true
+    },
+    "truncation_check": {
+      "checked_points": 400,
+      "failures": [],
+      "ok": true
+    }
+  }
+}

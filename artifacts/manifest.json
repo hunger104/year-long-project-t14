@@ -1,0 +1,210 @@
+{
+  "manifest_version": 1,
+  "feature_schema_version": "1",
+  "dataset": {
+    "version": "moex-prepped-v1",
+    "handle": "andrejmaximov/moex-prepped/versions/1",
+    "model_dataset_sha256": "2d4c460d428707ef9cefcbdee5cc8bf66c1af80de627ee19b1038596d794f777",
+    "prices_clean_sha256": "9e9479bb308b29b15dbd1dd55876146f61d145f4cb07afa8dd2bf8381b525858"
+  },
+  "features_file": {
+    "path": "features/features_v1.csv.gz",
+    "sha256": "6d54f212349655e2d17e771d169fca863d8277392eaa9c7bd73da3107dde21f3",
+    "rows": 85374
+  },
+  "input_features": [
+    "ret_1d",
+    "ret_5d",
+    "ret_21d",
+    "vol_5d",
+    "vol_21d",
+    "vol_63d",
+    "range_vol_21d",
+    "drawdown_21d",
+    "turnover_21d",
+    "turnover_ratio_5_63",
+    "imoex_ret_1d",
+    "imoex_vol_21d"
+  ],
+  "target": "ln(RMS дневных лог-доходностей за следующие 21 торговое наблюдение)",
+  "horizon_observations": 21,
+  "export_base_commit": "5f9ff8f32484b29b63998d58395276f16621c72b",
+  "export_script": "scripts/build_forecasting_artifacts.py",
+  "models": [
+    {
+      "model_id": "linear-v1",
+      "model_version": "1.0.0",
+      "description": "Линейная регрессия «цена + IMOEX»: 10 признаков, логарифмы волатильностей, StandardScaler. Выбрана по QLIKE на val среди линейных вариантов.",
+      "estimator": "LinearRegression",
+      "hyperparameters": {
+        "copy_X": true,
+        "fit_intercept": true,
+        "n_jobs": null,
+        "positive": false,
+        "tol": 1e-06
+      },
+      "file": "linear-v1.joblib",
+      "sha256": "e9cb80a1d61c5cd1b9725f06d863e0b1a5c1e2a0022a7ecfb1431aa71c700b5a",
+      "used_features": [
+        "ret_1d",
+        "ret_5d",
+        "ret_21d",
+        "drawdown_21d",
+        "log_vol_5d",
+        "log_vol_21d",
+        "log_vol_63d",
+        "log_range_vol_21d",
+        "imoex_ret_1d",
+        "log_imoex_vol_21d"
+      ],
+      "training": {
+        "first_as_of": "2018-04-05",
+        "last_as_of": "2023-11-30",
+        "n_rows": 48775,
+        "target": "ln(RMS дневных лог-доходностей за следующие 21 торговое наблюдение), столбец target_vol_21d",
+        "sample": "строки is_clean_window == 1 (без остановок торгов в прошлых и будущих 21 днях). Фильтр применяется только при обучении и оценке; при прогнозе по нему разрешенность не определяется.",
+        "tuning": "параметры выбраны на val; на test не подбирались"
+      },
+      "metrics": {
+        "val": {
+          "qlike": 0.2659560809427161,
+          "rmse_log": 0.3294413615658076,
+          "n_rows": 9404.0
+        },
+        "test": {
+          "qlike": 0.36925667992609046,
+          "rmse_log": 0.36084949616982476,
+          "n_rows": 18920.0
+        }
+      },
+      "metrics_note": "QLIKE и RMSE логарифмического таргета на строках is_clean_window == 1; меньше значит лучше. Совпадают с reports/*/metrics_*.csv.",
+      "verified_against_notebook": {
+        "val": {
+          "rows": 9404,
+          "max_abs_diff_log": 8.881784197001252e-16
+        },
+        "test": {
+          "rows": 18920,
+          "max_abs_diff_log": 8.881784197001252e-16
+        }
+      },
+      "libraries": {
+        "python": "3.12.16",
+        "numpy": "2.5.4",
+        "pandas": "2.3.3",
+        "scikit-learn": "1.9.1",
+        "joblib": "1.6.0"
+      },
+      "smoke_example": {
+        "secid": "SBER",
+        "as_of": "2024-06-17",
+        "features": {
+          "ret_1d": -0.005337532295056,
+          "ret_5d": -0.00705829924293,
+          "ret_21d": -0.0164234989125002,
+          "vol_5d": 0.0050078038516107,
+          "vol_21d": 0.0088399175611115,
+          "vol_63d": 0.0083639263297537,
+          "range_vol_21d": 0.012171038272574,
+          "drawdown_21d": -0.0182048587500773,
+          "turnover_21d": 9871657810.661903,
+          "turnover_ratio_5_63": 0.8729988898215982,
+          "imoex_ret_1d": -0.0100726054316457,
+          "imoex_vol_21d": 0.0128048541353036
+        },
+        "log_rms": -4.529635359011704
+      }
+    },
+    {
+      "model_id": "knn-v1",
+      "model_version": "1.0.0",
+      "description": "KNN: 50 соседей, веса по расстоянию, 14 преобразованных признаков (логарифмы, log1p оборота, отношения волатильностей), StandardScaler. Выбрана по QLIKE на val среди 18 конфигураций.",
+      "estimator": "KNeighborsRegressor",
+      "hyperparameters": {
+        "algorithm": "kd_tree",
+        "leaf_size": 30,
+        "metric": "euclidean",
+        "metric_params": null,
+        "n_jobs": 1,
+        "n_neighbors": 50,
+        "p": 2,
+        "weights": "distance"
+      },
+      "file": "knn-v1.joblib",
+      "sha256": "433a255d1fab783e106056aad63e0ba8751fa6ba17130b68a121eaab12434d65",
+      "used_features": [
+        "ret_1d",
+        "ret_5d",
+        "ret_21d",
+        "vol_5d",
+        "vol_21d",
+        "vol_63d",
+        "range_vol_21d",
+        "drawdown_21d",
+        "turnover_21d",
+        "turnover_ratio_5_63",
+        "imoex_ret_1d",
+        "imoex_vol_21d",
+        "vol_ratio_5_21",
+        "vol_ratio_21_63"
+      ],
+      "training": {
+        "first_as_of": "2018-04-05",
+        "last_as_of": "2023-11-30",
+        "n_rows": 48775,
+        "target": "ln(RMS дневных лог-доходностей за следующие 21 торговое наблюдение), столбец target_vol_21d",
+        "sample": "строки is_clean_window == 1 (без остановок торгов в прошлых и будущих 21 днях). Фильтр применяется только при обучении и оценке; при прогнозе по нему разрешенность не определяется.",
+        "tuning": "параметры выбраны на val; на test не подбирались"
+      },
+      "metrics": {
+        "val": {
+          "qlike": 0.27581429419205283,
+          "rmse_log": 0.34033830288513717,
+          "n_rows": 9404.0
+        },
+        "test": {
+          "qlike": 0.40766334168707147,
+          "rmse_log": 0.38137849907381166,
+          "n_rows": 18920.0
+        }
+      },
+      "metrics_note": "QLIKE и RMSE логарифмического таргета на строках is_clean_window == 1; меньше значит лучше. Совпадают с reports/*/metrics_*.csv.",
+      "verified_against_notebook": {
+        "val": {
+          "rows": 9404,
+          "max_abs_diff_log": 8.881784197001252e-16
+        },
+        "test": {
+          "rows": 18920,
+          "max_abs_diff_log": 8.881784197001252e-16
+        }
+      },
+      "libraries": {
+        "python": "3.12.16",
+        "numpy": "2.5.4",
+        "pandas": "2.3.3",
+        "scikit-learn": "1.9.1",
+        "joblib": "1.6.0"
+      },
+      "smoke_example": {
+        "secid": "SBER",
+        "as_of": "2024-06-17",
+        "features": {
+          "ret_1d": -0.005337532295056,
+          "ret_5d": -0.00705829924293,
+          "ret_21d": -0.0164234989125002,
+          "vol_5d": 0.0050078038516107,
+          "vol_21d": 0.0088399175611115,
+          "vol_63d": 0.0083639263297537,
+          "range_vol_21d": 0.012171038272574,
+          "drawdown_21d": -0.0182048587500773,
+          "turnover_21d": 9871657810.661903,
+          "turnover_ratio_5_63": 0.8729988898215982,
+          "imoex_ret_1d": -0.0100726054316457,
+          "imoex_vol_21d": 0.0128048541353036
+        },
+        "log_rms": -4.321816980524665
+      }
+    }
+  ]
+}
