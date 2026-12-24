@@ -15,10 +15,13 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src/ ./src/
-COPY artifacts/ ./artifacts/
 
 RUN uv sync --no-dev --frozen
 
+COPY artifacts/ ./artifacts/
+ENV MOEX_ARTIFACTS_DIR=/app/artifacts/
+COPY alembic.ini ./
+COPY alembic/ ./alembic/
 # Creates a non-root user with an explicit UID and adds permission to access the /app folder
 # For more info, please refer to https://aka.ms/vscode-docker-python-configure-containers
 RUN adduser -u 5678 --disabled-password --gecos "" appuser && chown -R appuser /app
